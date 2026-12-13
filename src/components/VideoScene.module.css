@@ -1,0 +1,150 @@
+/* Kartu video di tengah layar.
+   Bentuk kartu mengikuti bentuk klip yang sedang tampil (landscape 16:9,
+   landscape 4:3, atau portrait 9:16), sehingga isi video selalu memenuhi
+   kartu tanpa bilah hitam. */
+
+.scene {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-scene);
+  display: grid;
+  place-items: center;
+  padding: clamp(0.9rem, 3vw, 2rem);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Halo hangat di belakang kartu. */
+.glow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(122vw, 1240px);
+  aspect-ratio: 16 / 9;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(232, 194, 122, 0.2),
+    rgba(232, 194, 122, 0.05) 54%,
+    transparent 74%
+  );
+  filter: blur(64px);
+  opacity: 0.6;
+}
+
+.card {
+  --mat: clamp(7px, 0.85vw, 13px);
+  --ratio: 1.763;
+  /* Lebar layar dalam kartu: dibatasi lebar layar, lebar maksimum, dan
+     tinggi layar supaya kartu selalu utuh di laptop maupun HP. */
+  --screen-w: min(1040px, 88vw, calc(66vh * var(--ratio)));
+  position: relative;
+  width: calc(var(--screen-w) + 2 * var(--mat));
+  height: calc(var(--screen-w) / var(--ratio) + 2 * var(--mat));
+  padding: var(--mat);
+  border-radius: clamp(18px, 2.2vw, 30px);
+  background: linear-gradient(
+    155deg,
+    rgba(48, 42, 52, 0.96),
+    rgba(14, 13, 19, 0.98) 48%,
+    rgba(32, 27, 34, 0.96)
+  );
+  box-shadow:
+    0 34px 80px -28px rgba(0, 0, 0, 0.92),
+    0 18px 44px -20px rgba(0, 0, 0, 0.7),
+    0 0 0 1px rgba(232, 194, 122, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.55),
+    0 0 90px rgba(232, 194, 122, 0.07);
+  transition:
+    width 0.75s var(--ease-soft),
+    height 0.75s var(--ease-soft);
+}
+
+.card[data-fit='tall'] {
+  --ratio: 0.5583;
+}
+
+.card[data-fit='mid'] {
+  --ratio: 1.34;
+}
+
+/* Bingkai luar tipis, seperti pigura ganda. */
+.card::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--mat) * -0.7);
+  border: 1px solid rgba(232, 194, 122, 0.12);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* Titik kecil di tengah atas, seperti penanda pigura. */
+.card::after {
+  content: '';
+  position: absolute;
+  top: calc(var(--mat) * -0.5);
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+  background: rgba(232, 194, 122, 0.6);
+  box-shadow: 0 0 10px rgba(232, 194, 122, 0.55);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+/* Layar video di dalam matte. */
+.screen {
+  position: absolute;
+  inset: var(--mat);
+  border-radius: calc(clamp(18px, 2.2vw, 30px) - var(--mat));
+  overflow: hidden;
+  background: #000;
+  isolation: isolate;
+}
+
+/* Vignette tipis di atas gambar supaya tepi kartu terasa menyatu. */
+.screen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+    inset 0 0 70px rgba(0, 0, 0, 0.4);
+}
+
+.video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #000;
+  /* Klip landscape aslinya punya tepi hitam tipis (4 px di tiap sisi
+     bingkai 1080). Sedikit pembesaran ini menghilangkannya. */
+  transform: scale(1.008);
+}
+
+/* Pantulan tipis di kaca layar. */
+.sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.06), transparent 24%),
+    radial-gradient(
+      120% 70% at 50% -8%,
+      rgba(255, 226, 178, 0.05),
+      transparent 58%
+    );
+  mix-blend-mode: screen;
+}
+
+@media (max-width: 640px) {
+  .glow {
+    width: 150vw;
+    filter: blur(48px);
+    opacity: 0.55;
+  }
+}

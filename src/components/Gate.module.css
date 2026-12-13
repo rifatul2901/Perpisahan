@@ -1,0 +1,103 @@
+.gate {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-gate);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(2.25rem, 7vh, 3.5rem);
+  padding: calc(var(--stage-pad) + env(safe-area-inset-top))
+    var(--stage-pad)
+    calc(var(--stage-pad) + env(safe-area-inset-bottom));
+  text-align: center;
+  background:
+    radial-gradient(85% 60% at 50% 46%, rgba(7, 7, 11, 0.62), rgba(3, 3, 5, 0.94)),
+    linear-gradient(180deg, rgba(4, 4, 7, 0.55), rgba(3, 3, 5, 0.9));
+}
+
+.hint {
+  max-width: 24ch;
+  font-family: var(--font-serif);
+  font-size: clamp(1.35rem, 3.6vw, 2rem);
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0.01em;
+  color: var(--ink-dim);
+  text-wrap: balance;
+  text-shadow: 0 2px 28px rgba(0, 0, 0, 0.65);
+}
+
+.cta {
+  position: relative;
+  isolation: isolate;
+  min-height: 3rem;
+  padding: 0.9rem 3rem;
+  border: 1px solid var(--gold-soft);
+  border-radius: 999px;
+  background: rgba(232, 194, 122, 0.05);
+  color: var(--gold);
+  font-family: var(--font-sans);
+  font-size: var(--fs-small);
+  font-weight: 400;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  transition:
+    border-color var(--dur-med) var(--ease-soft),
+    background-color var(--dur-med) var(--ease-soft),
+    box-shadow var(--dur-med) var(--ease-soft),
+    transform var(--dur-fast) var(--ease-soft);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ctaLabel {
+  position: relative;
+  z-index: 1;
+}
+
+.ctaGlow {
+  position: absolute;
+  inset: -55% -25%;
+  z-index: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--gold-glow), transparent 68%);
+  opacity: 0.55;
+  filter: blur(14px);
+  animation: ctaPulse 5.5s var(--ease-inout) infinite;
+}
+
+.cta:hover {
+  border-color: var(--gold);
+  background-color: rgba(232, 194, 122, 0.12);
+  box-shadow: 0 0 42px rgba(232, 194, 122, 0.22);
+}
+
+.cta:active {
+  transform: translateY(1px) scale(0.99);
+}
+
+@keyframes ctaPulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.7;
+    transform: scale(1.05);
+  }
+}
+
+@media (max-width: 380px) {
+  .cta {
+    padding: 0.85rem 2.4rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ctaGlow {
+    animation: none;
+    opacity: 0.4;
+  }
+}

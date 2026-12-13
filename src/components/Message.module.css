@@ -1,0 +1,24 @@
+.message {
+  position: relative;
+  z-index: 3;
+  max-width: min(34ch, 90vw);
+  text-align: center;
+  font-family: var(--font-serif);
+  font-size: var(--fs-lead);
+  font-weight: 400;
+  line-height: 1.42;
+  letter-spacing: 0.008em;
+  color: var(--ink);
+  text-wrap: balance;
+  text-shadow:
+    0 2px 30px rgba(0, 0, 0, 0.55),
+    0 0 46px rgba(232, 194, 122, 0.14);
+  will-change: opacity, transform, filter;
+}
+
+@media (max-width: 480px) {
+  .message {
+    max-width: 100%;
+    line-height: 1.45;
+  }
+}

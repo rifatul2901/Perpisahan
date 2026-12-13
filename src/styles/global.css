@@ -1,0 +1,255 @@
+/* ==========================================================================
+   Tema gelap sinematik — token desain.
+   Semua komponen mengambil warna, font, dan skala dari sini.
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* Warna */
+  --bg: #07070b;
+  --bg-deep: #040407;
+  --bg-lift: #0d0d14;
+  --gold: #e8c27a;
+  --gold-soft: rgba(232, 194, 122, 0.55);
+  --gold-line: rgba(232, 194, 122, 0.18);
+  --gold-glow: rgba(232, 194, 122, 0.18);
+  --ink: #f4f1ea;
+  --ink-dim: rgba(244, 241, 234, 0.66);
+  --ink-faint: rgba(244, 241, 234, 0.36);
+  --veil: rgba(4, 4, 7, 0.72);
+
+  /* Tipografi */
+  --font-serif: 'Cormorant Garamond', 'Playfair Display', Georgia,
+    'Times New Roman', serif;
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --fs-hero: clamp(2.5rem, 7.5vw, 5.25rem);
+  --fs-lead: clamp(1.5rem, 3.6vw, 2.4rem);
+  --fs-body: clamp(1.15rem, 2.5vw, 1.65rem);
+  --fs-small: clamp(0.85rem, 1.7vw, 1rem);
+  --fs-micro: clamp(0.7rem, 1.3vw, 0.8rem);
+
+  --tracking-wide: 0.24em;
+  --leading-tight: 1.14;
+  --leading-body: 1.65;
+
+  /* Gerak */
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-inout: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-slow: 1.1s;
+  --dur-med: 0.7s;
+  --dur-fast: 0.35s;
+
+  /* Ruang */
+  --stage-pad: clamp(1.25rem, 4vw, 3rem);
+  --gap-sm: 0.75rem;
+  --gap-md: 1.5rem;
+  --gap-lg: clamp(2rem, 5vw, 3.5rem);
+  --radius: 18px;
+
+  /* Lapisan */
+  --z-scene: 10;
+  --z-overlay: 40;
+  --z-gate: 60;
+}
+
+/* ==========================================================================
+   Dasar
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  overflow: hidden; /* satu halaman, tanpa scroll */
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--fs-small);
+  line-height: var(--leading-body);
+  font-synthesis-weight: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+
+  /* Cahaya lembut di latar belakang */
+  background-image:
+    radial-gradient(120% 90% at 50% -10%, rgba(232, 194, 122, 0.1), transparent 62%),
+    radial-gradient(80% 70% at 12% 108%, rgba(90, 74, 120, 0.16), transparent 70%),
+    radial-gradient(70% 60% at 92% 88%, rgba(232, 194, 122, 0.06), transparent 72%),
+    linear-gradient(180deg, var(--bg) 0%, var(--bg-deep) 62%, #030305 100%);
+  background-attachment: fixed;
+}
+
+h1,
+h2,
+h3,
+p,
+figure {
+  margin: 0;
+}
+
+img,
+video {
+  display: block;
+  max-width: 100%;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+::selection {
+  background: var(--gold-glow);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--gold-soft);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+/* ==========================================================================
+   Panggung
+   ========================================================================== */
+
+.stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(1.25rem, 4vh, 2.5rem);
+  width: 100%;
+  height: 100dvh;
+  min-height: 100svh;
+  padding: calc(var(--stage-pad) + env(safe-area-inset-top))
+    calc(var(--stage-pad) + env(safe-area-inset-right))
+    calc(var(--stage-pad) + env(safe-area-inset-bottom))
+    calc(var(--stage-pad) + env(safe-area-inset-left));
+  isolation: isolate;
+  overflow: hidden;
+}
+
+/* Cahaya hangat di belakang panggung. */
+.stage__glow {
+  position: absolute;
+  inset: -20%;
+  z-index: -1;
+  background: radial-gradient(
+    circle at 50% 45%,
+    var(--gold-glow),
+    transparent 60%
+  );
+  filter: blur(40px);
+  opacity: 0.42;
+  animation: breathe 12s var(--ease-inout) infinite;
+  transition: opacity 2.5s var(--ease-soft);
+}
+
+.stage[data-status='playing'] .stage__glow {
+  opacity: 0.6;
+}
+
+/* Garis kemajuan lagu (0 -> 137 detik). Tanpa teks, hanya isyarat visual. */
+.stage__progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: rgba(232, 194, 122, 0.07);
+  overflow: hidden;
+}
+
+.stage__progress > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  background: linear-gradient(90deg, transparent, var(--gold-soft) 35%, var(--gold));
+  opacity: 0.55;
+  will-change: transform;
+}
+
+.stage__hairline {
+  position: relative;
+  z-index: 3;
+  width: min(240px, 42vw);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold-soft), transparent);
+  animation: shimmer 4s var(--ease-inout) infinite;
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 0.42;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.62;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes shimmer {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+/* ==========================================================================
+   Aksesibilitas: hormati preferensi gerak minimal
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  body {
+    background-image:
+      radial-gradient(120% 90% at 50% -10%, rgba(232, 194, 122, 0.08), transparent 62%),
+      linear-gradient(180deg, var(--bg) 0%, var(--bg-deep) 62%, #030305 100%);
+  }
+}
+
+/* Layar sangat kecil (360px) */
+@media (max-width: 380px) {
+  :root {
+    --stage-pad: 1.1rem;
+  }
+}
