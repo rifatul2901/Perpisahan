@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { assets, scenes } from '../config/timeline.js'
 import { consoleNotes, credits, ending, closingSpeech } from '../config/content.js'
@@ -50,12 +50,34 @@ export default function Ending({ elapsed, onReplay }) {
   // Terima kasih & nama memudar saat kredit mulai bergulir.
   const copyOpacity = 1 - clamp01((t - cfg.creditsDelay) / 1.2)
 
-  const rise = reduceMotion
-    ? { hidden: { opacity: 0 }, show: { opacity: 1 } }
-    : {
-        hidden: { opacity: 0, y: 18, filter: 'blur(10px)' },
-        show: { opacity: 1, y: 0, filter: 'blur(0px)' },
-      }
+  // Durasi tiap paragraf mengikuti jumlah kata, supaya paragraf panjang
+  // (misalnya bagian cerita) mendapat waktu baca lebih lama.
+  const beats = useMemo(() => {
+    let cursor = 0
+    return closingSpeech.map((paragraph) => {
+      const words = paragraph.trim().split(/\s+/).length
+      const duration = Math.max(
+        cfg.closingMinBeat,
+        words / (cfg.closingWpm / 60),
+      )
+      const beatStart = cursor
+      cursor += duration
+      return { paragraph, start: beatStart, duration }
+    })
+  }, [cfg])
+
+  // Teks penutup muncul bergiliran: satu paragraf fade in, diam sebentar,
+  // lalu fade out sebelum paragraf berikutnya masuk.
+  const beat = Math.max(0, t - cfg.nameDelay)
+  const currentBeat =
+    beats.find((b) => beat < b.start + b.duration) ?? beats[beats.length - 1]
+  const beatLocal = beat - currentBeat.start
+  const closingFadeIn = clamp01(beatLocal / cfg.closingFadeIn)
+  const closingFadeOut = clamp01(
+    (currentBeat.duration - beatLocal) / cfg.closingFadeOut,
+  )
+  const closingOpacity = Math.min(closingFadeIn, closingFadeOut)
+  const closingShift = reduceMotion ? 0 : (1 - closingFadeIn) * 16
 
   const creditContent = (
     <>
@@ -142,22 +164,17 @@ export default function Ending({ elapsed, onReplay }) {
 
       <div className={styles.copy} style={{ opacity: copyOpacity }}>
         {nameShown && (
-          <motion.p
+          <p
             className={styles.closingSpeech}
-            variants={rise}
-            initial="hidden"
-            animate="show"
-            transition={{
-              duration: reduceMotion ? 0.9 : 1.2,
-              ease: EASE,
+            style={{
+              opacity: closingOpacity,
+              transform: `translateY(${closingShift}px)`,
             }}
           >
-            {closingSpeech.map((paragraph) => (
-              <span className={styles.closingParagraph} key={paragraph}>
-                {paragraph}
-              </span>
-            ))}
-          </motion.p>
+            <span className={styles.closingParagraph}>
+              {currentBeat.paragraph}
+            </span>
+          </p>
         )}
       </div>
 

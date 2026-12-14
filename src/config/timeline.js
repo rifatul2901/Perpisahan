@@ -48,13 +48,20 @@ export const scenes = {
     dimMax: 0.82, // opasitas lapisan gelap maksimum
     nameDelay: 0.8, // nama pemilik + closing speech (langsung saat foto penutup muncul)
     // Foto diredupkan saat teks panjang tampil, seperti saat kredit mau mulai.
-    closingDim: 0.55,
-    closingDimDuration: 2.4,
+    closingDim: 0.62,
+    closingDimDuration: 1.2,
+    // Teks penutup tampil satu paragraf per giliran (bukan sekaligus) supaya
+    // di HP tidak menumpuk dan hurufnya bisa lebih besar. Durasi tiap
+    // paragraf mengikuti jumlah kata (closingWpm = kata per menit).
+    closingWpm: 220,
+    closingMinBeat: 5, // detik minimum per paragraf
+    closingFadeIn: 0.9, // detik, fade in tiap paragraf
+    closingFadeOut: 0.9, // detik, fade out sebelum paragraf berikutnya
     // Kredit bergaya film mulai bergulir setelah closing speech selesai dibaca,
     // lalu tombol "Ulangi" muncul sebelum lagu habis.
-    creditsDelay: 31,
+    creditsDelay: 48,
     creditsRoll: 8,
-    replayDelay: 38.6, // tombol "Ulangi" (~menit 3:55)
+    replayDelay: 56, // tombol "Ulangi"
   },
 }
 

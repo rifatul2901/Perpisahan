@@ -110,9 +110,9 @@ export const consoleNotes = {
 // Dipecah per paragraf agar mudah dibaca. Kata-katanya tidak diubah,
 // hanya spasi tanda baca yang dirapikan.
 export const closingSpeech = [
-  'Sebelum saya benar-benar pamit, saya mau bilang sesuatu. Enam bulan ini jadi masa paling berkesan buat saya, dan itu semua karena kakak-kakak dan bapak-bapak.',
-  'Saya datang bawa banyak bingung dan masih banyak yang belum bisa, tapi kalian enggak pernah bikin saya merasa sendirian. Selalu ada yang nanya "udah makan bil?", "belum pulang bil?", selalu ada yang mau ngajarin lagi walaupun saya nanyanya itu-itu aja, dan selalu ada yang bikin ketawa dengan ke asikan di ruangan.',
-  'Saya juga mau minta maaf kalau selama magang ada salah kata, ada kerjaan yang kurang rapi, atau ada kelakuan saya yang bikin repot. Terima kasih sudah selalu sabar dan enggak pernah marah.',
-  'Semoga kakak-kakak dan bapak-bapak selalu diberi kesehatan, rezeki yang lancar, dan keluarga yang selalu bahagia. Semoga pekerjaannya dimudahkan, karier makin naik, dan semua yang lagi diusahakan satu per satu tercapai.',
-  'Semoga ruangan ini terus jadi tempat yang hangat dan ramai tawa, kayak yang saya rasain selama ini. Mungkin besok saya sudah enggak duduk di meja itu lagi, tapi kenangan di sini bakal saya bawa ke mana-mana.',
+  "Sebelum saya benar-benar pamit, saya mau bilang sesuatu. Enam bulan ini jadi masa paling berkesan buat saya, dan itu semua karena kakak-kakak dan bapak-bapak.",
+  'Saya datang bawa banyak bingung dan masih banyak yang belum bisa, tapi selalu merasa nyaman di ruangan. Selalu ada yang nanya "udah makan bil?", "belum pulang bil?", selalu ada yang mau ngajarin lagi walaupun saya nanya nanya terus, dan selalu ada yang bikin ketawa dengan ke asikan di ruangan.',
+  "Saya juga mau minta maaf kalau selama magang ada salah kata, ada kerjaan yang kurang rapi, atau ada kelakuan saya yang bikin repot. Terima kasih sudah selalu sabar dan enggak pernah marah.",
+  "Semoga kakak-kakak dan bapak-bapak selalu diberi kesehatan, rezeki yang lancar, dan keluarga yang selalu bahagia. Semoga pekerjaannya dimudahkan, karier makin naik, dan semua yang lagi diusahakan satu per satu tercapai.",
+  "Semoga ruangan ini terus jadi tempat yang hangat dan ramai tawa, kayak yang saya rasain selama ini. Mungkin besok saya sudah enggak duduk di meja itu lagi, tapi kenangan di sini bakal saya bawa ke mana-mana.",
 ];
