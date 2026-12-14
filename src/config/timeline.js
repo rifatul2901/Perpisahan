@@ -16,9 +16,8 @@ export const scenes = {
     start: 137,
     crossfade: 1.0,
     // Suara asli video. Di HP (terutama iOS) video bersuara memotong jalur
-    // audio lagu, jadi default dimatikan: video tampil sebagai visual dan
-    // lagu tetap jadi satu-satunya suara. Set `true` kalau ingin suara asli
-    // video ikut menyala (risikonya lagu bisa hilang di HP).
+    // audio lagu, jadi video sengaja disimpan tanpa track audio sama sekali
+    // (momen.mp4 sudah dibisukan permanen). Biarkan `false`.
     sound: false,
     // momen.mp4 adalah satu bingkai portrait 1080x1920 yang di dalamnya
     // bergantian klip dengan tiga bentuk isi berbeda (hasil deteksi tepi):

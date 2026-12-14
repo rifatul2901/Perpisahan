@@ -62,6 +62,12 @@ Vercel maupun di subfolder.
 
 ## Catatan ukuran aset
 
-Video dan audio cukup besar (video ~17 MB, audio ~5 MB). Agar pemutaran
+Video dan audio cukup besar (video ~16 MB, audio ~5 MB). Agar pemutaran
 pertama lebih cepat, kompres video ke H.264 720p/1080p dengan bitrate
 ~2–3 Mbps dan audio ke ~128 kbps sebelum deploy.
+
+`momen.mp4` sengaja disimpan **tanpa track audio** supaya lagu tidak terpotong
+di HP (iOS/Android memotong jalur audio lagu ketika video bersuara). Kalau
+suatu saat suara asli video dibutuhkan, tambahkan lagi track audionya dan
+setel `scenes.video.sound: true` di `src/config/timeline.js` — dengan risiko
+lagu hilang di HP.

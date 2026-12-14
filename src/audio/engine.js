@@ -2,6 +2,12 @@
 // Volume lagu diatur lewat GainNode (bukan audio.volume) karena
 // audio.volume diabaikan di iOS Safari.
 //
+// Jam utama memakai jam virtual yang selalu berjalan selama lagu seharusnya
+// diputar. Di sebagian HP, memutar <video> membuat elemen <audio> berhenti
+// (walau statusnya masih "playing"), sehingga kalau jam bergantung langsung
+// pada audio.currentTime, seluruh animasi ikut membeku. Jam virtual tetap
+// berjalan dan menyelaraskan diri ke posisi lagu saat lagu benar-benar maju.
+//
 // Engine sengaja ditulis tanpa React agar mudah dites dan tidak terpengaruh
 // render ulang. React hanya membungkusnya lewat hooks/useAudioEngine.js.
 
@@ -10,6 +16,7 @@ import { consoleNotes } from '../config/content'
 
 const LEVEL_FADE_IN = 2 // detik, lagu masuk pelan setelah "Oke"
 const clampLevel = (v) => Math.min(1, Math.max(0, v))
+const nowMs = () => performance.now()
 
 export function createAudioEngine() {
   let audio = null
@@ -20,16 +27,12 @@ export function createAudioEngine() {
   let missing = false
   let disposed = false
 
-  // Jam cadangan: hanya dipakai kalau file lagu tidak ada / gagal diputar,
-  // supaya halaman tidak berhenti total (tetap ada pesan di console).
-  let lastKnown = 0
-  let fallbackMs = 0
-  let fallbackRunning = false
-  let fallbackMark = 0
-  let endedMark = null
-  let freezeMark = null
-  let freezeBase = 0
-  let everPlayed = false
+  // Jam virtual (detik lagu).
+  let clockBase = 0
+  let clockMark = 0
+  let clockRunning = false
+
+  let lastNudge = 0
 
   const listeners = new Set()
 
@@ -49,6 +52,27 @@ export function createAudioEngine() {
     emit('status', next)
   }
 
+  function clockRead() {
+    if (!clockRunning) return clockBase
+    return clockBase + (nowMs() - clockMark) / 1000
+  }
+
+  function clockSet(seconds) {
+    clockBase = Math.max(0, seconds)
+    clockMark = nowMs()
+  }
+
+  function clockRun(run) {
+    if (run === clockRunning) return
+    if (run) {
+      clockMark = nowMs()
+      clockRunning = true
+    } else {
+      clockBase = clockRead()
+      clockRunning = false
+    }
+  }
+
   function ensureElement() {
     if (audio) return audio
 
@@ -62,18 +86,16 @@ export function createAudioEngine() {
     document.body.appendChild(audio)
 
     audio.addEventListener('play', () => {
-      endedMark = null
-      freezeMark = null
-      everPlayed = true
+      clockRun(true)
       emit('play')
     })
     audio.addEventListener('pause', () => emit('pause'))
 
     audio.addEventListener('ended', () => {
-      // Jam perlu terus berjalan setelah lagu habis, supaya teks penutup dan
-      // kredit tetap tampil walau video baru selesai di dekat akhir lagu.
-      lastKnown = Number.isFinite(audio.duration) ? audio.duration : lastKnown
-      endedMark = performance.now()
+      // Jam terus berjalan setelah lagu habis, supaya teks penutup dan kredit
+      // tetap tampil walau video baru selesai di dekat akhir lagu.
+      clockSet(getDuration())
+      clockRun(true)
       setStatus('ended')
       emit('ended')
     })
@@ -83,8 +105,8 @@ export function createAudioEngine() {
       missing = true
       console.warn(consoleNotes.noAudio)
       emit('missing', true)
-      // Kalau sudah berjalan, jam cadangan lanjut dari posisi terakhir.
-      if (status === 'playing') startFallback()
+      // Jam virtual tetap berjalan supaya alur tidak berhenti total.
+      if (status === 'playing') clockRun(true)
     })
 
     return audio
@@ -137,32 +159,49 @@ export function createAudioEngine() {
     }
   }
 
-  let lastNudge = 0
-
   function resumeContext() {
     if (!ctx || disposed) return
     if (ctx.state !== 'running') ctx.resume().catch(() => {})
   }
 
-  // Dipanggil berkala oleh jam lagu: jaga audio tetap hidup.
+  // Dipanggil tiap frame oleh jam lagu. Menjaga audio tetap bersuara dan
+  // menyelaraskan posisi lagu dengan jam virtual.
   function nudge() {
-    if (!ctx && !audio) return
+    if (disposed) return
     if (ctx && ctx.state !== 'running') resumeContext()
+    if (!audio || missing) return
+    if (status !== 'playing' && status !== 'ended') return
 
-    // Di sebagian HP, memutar <video> membuat elemen lagu ikut dijeda.
-    // Hidupkan lagi supaya lagu dan jam tidak berhenti.
-    if (
-      audio &&
-      !missing &&
-      status === 'playing' &&
-      audio.paused &&
-      !document.hidden
-    ) {
-      const now = performance.now()
-      if (now - lastNudge > 1000) {
-        lastNudge = now
-        const played = audio.play()
-        if (played && typeof played.catch === 'function') played.catch(() => {})
+    const now = nowMs()
+    if (now - lastNudge < 1000) return
+    lastNudge = now
+
+    if (status === 'ended') return
+    if (document.hidden) return
+
+    const target = clockRead()
+    const duration = Number.isFinite(audio.duration) ? audio.duration : Infinity
+    const clamped = Math.min(target, Math.max(0, duration - 0.05))
+
+    if (audio.paused) {
+      // Lagu dijeda sistem (mis. saat video mulai diputar): coba mainkan lagi
+      // dari posisi jam yang sekarang.
+      try {
+        audio.currentTime = clamped
+      } catch {
+        /* metadata belum siap */
+      }
+      const played = audio.play()
+      if (played && typeof played.catch === 'function') played.catch(() => {})
+      return
+    }
+
+    // Lagu masih berjalan tapi posisinya tertinggal jauh (pernah membeku).
+    if (Math.abs(audio.currentTime - target) > 1.5) {
+      try {
+        audio.currentTime = clamped
+      } catch {
+        /* metadata belum siap */
       }
     }
   }
@@ -187,13 +226,6 @@ export function createAudioEngine() {
     return ctx ? ctx.state : 'none'
   }
 
-  function startFallback() {
-    if (fallbackRunning) return
-    fallbackMs = Math.max(fallbackMs, lastKnown * 1000)
-    fallbackMark = performance.now()
-    fallbackRunning = true
-  }
-
   function preload() {
     ensureElement()
   }
@@ -202,8 +234,10 @@ export function createAudioEngine() {
     const el = ensureElement()
     ensureGraph()
 
+    clockSet(0)
+    clockRun(true)
+
     if (missing) {
-      startFallback()
       setStatus('playing')
       return
     }
@@ -222,30 +256,26 @@ export function createAudioEngine() {
           '[perpisahan] Lagu tidak bisa diputar:',
           err?.message || err,
         )
-        // Tetap jalankan alur dengan jam cadangan.
-        startFallback()
+        // Jam virtual tetap berjalan; nudge akan mencoba memutar lagi.
         setStatus('playing')
       })
     }
   }
 
   function pause() {
+    clockRun(false)
     if (audio && !missing && !audio.paused) audio.pause()
-    if (fallbackRunning) {
-      getTime() // simpan sisa waktu terakhir
-      fallbackRunning = false
-    }
     setStatus('paused')
   }
 
   function resume() {
     if (disposed) return
+    clockRun(true)
     if (missing || !audio) {
-      startFallback()
       setStatus('playing')
       return
     }
-    if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {})
+    resumeContext()
     const played = audio.play()
     if (played && typeof played.catch === 'function') {
       played.catch(() => {})
@@ -254,11 +284,8 @@ export function createAudioEngine() {
   }
 
   function seek(seconds) {
-    endedMark = null
-    freezeMark = null
     const target = Math.max(0, seconds)
-    lastKnown = target
-    fallbackMs = target * 1000
+    clockSet(target)
     if (audio && !missing) {
       try {
         audio.currentTime = target
@@ -272,64 +299,32 @@ export function createAudioEngine() {
   function replay() {
     if (disposed) return
     seek(0)
+    clockRun(true)
 
     if (missing || !audio) {
-      fallbackMs = 0
-      startFallback()
       setStatus('playing')
       return
     }
 
-    if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {})
+    resumeContext()
     fadeTo(audioLevels.speech, 0.8) // level kembali pelan
     const played = audio.play()
     setStatus('playing')
     if (played && typeof played.catch === 'function') {
-      played.catch(() => {
-        startFallback()
-        setStatus('playing')
-      })
+      played.catch(() => {})
     }
   }
 
-  // Jam utama: audio.currentTime. Setelah lagu habis, jam lanjut sendiri
-  // supaya Scene 3 tetap berjalan sampai teks penutup dan kredit selesai.
+  // Jam utama: jam virtual. Kalau lagu benar-benar maju, posisinya dipakai
+  // sebagai acuan supaya animasi tidak melenceng dari musik.
   function getTime() {
-    if (endedMark !== null) {
-      return lastKnown + (performance.now() - endedMark) / 1000
-    }
-
-    if (audio && !missing) {
+    if (audio && !missing && !audio.paused) {
       const t = audio.currentTime
-      if (Number.isFinite(t)) {
-        // Kalau elemen lagu dijeda sistem saat video bersuara, jam tetap
-        // berjalan (setelah jeda singkat) agar penutup tidak ikut membeku.
-        if (
-          status === 'playing' &&
-          everPlayed &&
-          audio.paused &&
-          !document.hidden
-        ) {
-          if (freezeMark === null) {
-            freezeMark = performance.now()
-            freezeBase = t
-          }
-          const held = performance.now() - freezeMark
-          if (held > 800) return freezeBase + (held - 800) / 1000
-        } else {
-          freezeMark = null
-        }
-        lastKnown = t
-        return t
-      }
+      // Hanya selaraskan bila lagu lebih maju; kalau lagu tertinggal (pernah
+      // membeku) jam tidak boleh mundur, nudge yang akan menyusulkan lagu.
+      if (Number.isFinite(t) && t - clockRead() > 1.2) clockSet(t)
     }
-
-    if (fallbackRunning) {
-      const now = performance.now()
-      fallbackMs += now - fallbackMark
-      fallbackMark = now
-    }
-    return fallbackMs / 1000
+    return Math.max(0, clockRead())
   }
 
   function getDuration() {
@@ -368,6 +363,7 @@ export function createAudioEngine() {
 
   function destroy() {
     disposed = true
+    clockRun(false)
     if (audio) {
       audio.pause()
       audio.removeAttribute('src')

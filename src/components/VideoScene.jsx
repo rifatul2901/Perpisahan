@@ -175,6 +175,7 @@ const VideoScene = forwardRef(function VideoScene(
             preload="auto"
             playsInline
             muted={scenes.video.sound !== true}
+            disableRemotePlayback
             disablePictureInPicture
             onEnded={() => {
               if (failedRef.current) return
