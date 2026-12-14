@@ -32,6 +32,7 @@ export default function App() {
   const videoRef = useRef(null)
   const rampedRef = useRef(false)
   const [endingAt, setEndingAt] = useState(null)
+  const [videoMissing, setVideoMissing] = useState(false)
 
   const endingActive = endingAt !== null
   const elapsed = endingActive ? Math.max(0, time - endingAt) : 0
@@ -70,12 +71,14 @@ export default function App() {
     setEndingAt((prev) => (prev === null ? engine.getTime() : prev))
   }, [engine])
 
-  // Cadangan: kalau video tidak ada, penutup dimulai saat lagu selesai.
+  // Cadangan: kalau lagu selesai lebih dulu dan video tidak mungkin selesai
+  // (aset tidak ada), penutup langsung dimulai. Kalau video masih berjalan,
+  // tunggu sampai video selesai supaya tidak terpotong di tengah.
   useEffect(() => {
-    if (status === 'ended' && endingAt === null) {
-      setEndingAt(engine.getTime())
-    }
-  }, [status, endingAt, engine])
+    if (status !== 'ended' || endingAt !== null) return
+    if (videoActive && !videoMissing) return
+    setEndingAt(engine.getTime())
+  }, [status, endingAt, engine, videoActive, videoMissing])
 
   // Klik "Oke": mulai lagu dan buka kunci pemutaran video untuk iOS.
   const handleStart = useCallback(() => {
@@ -102,9 +105,11 @@ export default function App() {
       <VideoScene
         ref={videoRef}
         active={videoActive}
-        playing={status === 'playing'}
+        playing={status === 'playing' || status === 'ended'}
         fadeOut={scenes.ending.videoFadeOut}
+        engine={engine}
         onEnded={handleVideoEnded}
+        onMissing={() => setVideoMissing(true)}
       />
 
       {/* Latar mengikuti isi ucapan: kantor, lobi, senja, rumah, pantry,

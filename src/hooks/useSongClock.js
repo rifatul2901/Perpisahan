@@ -14,6 +14,8 @@ export function useSongClock(engine, { enabled = true } = {}) {
 
     let frame = 0
     const tick = () => {
+      // Jaga AudioContext tetap hidup (iOS menangguhkannya saat video bersuara).
+      engine.nudge?.()
       const next = engine.getTime()
       setTime((prev) => (Math.abs(prev - next) > TOLERANCE ? next : prev))
       frame = requestAnimationFrame(tick)

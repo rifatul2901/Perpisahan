@@ -26,6 +26,10 @@ export function createAudioEngine() {
   let fallbackMs = 0
   let fallbackRunning = false
   let fallbackMark = 0
+  let endedMark = null
+  let freezeMark = null
+  let freezeBase = 0
+  let everPlayed = false
 
   const listeners = new Set()
 
@@ -57,10 +61,19 @@ export function createAudioEngine() {
     audio.src = assets.audio
     document.body.appendChild(audio)
 
-    audio.addEventListener('play', () => emit('play'))
+    audio.addEventListener('play', () => {
+      endedMark = null
+      freezeMark = null
+      everPlayed = true
+      emit('play')
+    })
     audio.addEventListener('pause', () => emit('pause'))
 
     audio.addEventListener('ended', () => {
+      // Jam perlu terus berjalan setelah lagu habis, supaya teks penutup dan
+      // kredit tetap tampil walau video baru selesai di dekat akhir lagu.
+      lastKnown = Number.isFinite(audio.duration) ? audio.duration : lastKnown
+      endedMark = performance.now()
       setStatus('ended')
       emit('ended')
     })
@@ -90,12 +103,27 @@ export function createAudioEngine() {
     }
 
     try {
+      // iOS: beri tahu sistem bahwa halaman ini memutar media (bukan efek
+      // singkat), supaya sesi audio tidak dipotong saat video mulai.
+      if (navigator.audioSession) {
+        try {
+          navigator.audioSession.type = 'playback'
+        } catch {
+          /* belum didukung */
+        }
+      }
+
       ctx = new Ctor()
       source = ctx.createMediaElementSource(audio)
       gain = ctx.createGain()
       gain.gain.value = 0
       source.connect(gain)
       gain.connect(ctx.destination)
+
+      // Beberapa browser (terutama iOS Safari) menangguhkan AudioContext saat
+      // elemen <video> mulai bersuara. Coba hidupkan lagi setiap kali state
+      // berubah, supaya lagu tidak hilang selama Scene 2.
+      ctx.addEventListener?.('statechange', resumeContext)
 
       // iOS: resume dalam gesture yang sama.
       if (ctx.state === 'suspended') ctx.resume().catch(() => {})
@@ -107,6 +135,56 @@ export function createAudioEngine() {
       gain = null
       source = null
     }
+  }
+
+  let lastNudge = 0
+
+  function resumeContext() {
+    if (!ctx || disposed) return
+    if (ctx.state !== 'running') ctx.resume().catch(() => {})
+  }
+
+  // Dipanggil berkala oleh jam lagu: jaga audio tetap hidup.
+  function nudge() {
+    if (!ctx && !audio) return
+    if (ctx && ctx.state !== 'running') resumeContext()
+
+    // Di sebagian HP, memutar <video> membuat elemen lagu ikut dijeda.
+    // Hidupkan lagi supaya lagu dan jam tidak berhenti.
+    if (
+      audio &&
+      !missing &&
+      status === 'playing' &&
+      audio.paused &&
+      !document.hidden
+    ) {
+      const now = performance.now()
+      if (now - lastNudge > 1000) {
+        lastNudge = now
+        const played = audio.play()
+        if (played && typeof played.catch === 'function') played.catch(() => {})
+      }
+    }
+  }
+
+  // Suara asli video ikut dimasukkan ke AudioContext yang sama. Dengan satu
+  // jalur audio, iOS tidak memotong lagu ketika video mulai bersuara.
+  function attachMediaElement(el) {
+    if (!ctx || !el || el.dataset.audioRouted === '1') return
+    try {
+      const node = ctx.createMediaElementSource(el)
+      node.connect(ctx.destination)
+      el.dataset.audioRouted = '1'
+    } catch (err) {
+      console.warn(
+        '[perpisahan] Suara video tidak bisa digabung ke Web Audio:',
+        err,
+      )
+    }
+  }
+
+  function getContextState() {
+    return ctx ? ctx.state : 'none'
   }
 
   function startFallback() {
@@ -176,6 +254,8 @@ export function createAudioEngine() {
   }
 
   function seek(seconds) {
+    endedMark = null
+    freezeMark = null
     const target = Math.max(0, seconds)
     lastKnown = target
     fallbackMs = target * 1000
@@ -212,11 +292,33 @@ export function createAudioEngine() {
     }
   }
 
-  // Jam utama: audio.currentTime. Fallback hanya untuk aset yang tidak ada.
+  // Jam utama: audio.currentTime. Setelah lagu habis, jam lanjut sendiri
+  // supaya Scene 3 tetap berjalan sampai teks penutup dan kredit selesai.
   function getTime() {
+    if (endedMark !== null) {
+      return lastKnown + (performance.now() - endedMark) / 1000
+    }
+
     if (audio && !missing) {
       const t = audio.currentTime
       if (Number.isFinite(t)) {
+        // Kalau elemen lagu dijeda sistem saat video bersuara, jam tetap
+        // berjalan (setelah jeda singkat) agar penutup tidak ikut membeku.
+        if (
+          status === 'playing' &&
+          everPlayed &&
+          audio.paused &&
+          !document.hidden
+        ) {
+          if (freezeMark === null) {
+            freezeMark = performance.now()
+            freezeBase = t
+          }
+          const held = performance.now() - freezeMark
+          if (held > 800) return freezeBase + (held - 800) / 1000
+        } else {
+          freezeMark = null
+        }
         lastKnown = t
         return t
       }
@@ -291,6 +393,9 @@ export function createAudioEngine() {
     getTime,
     getDuration,
     getLevel,
+    getContextState,
+    nudge,
+    attachMediaElement,
     fadeTo,
     follow,
     subscribe,

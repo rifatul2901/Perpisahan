@@ -7,7 +7,7 @@ import styles from './VideoScene.module.css'
 const DEFAULT_FIT = 'wide'
 
 const VideoScene = forwardRef(function VideoScene(
-  { active, playing, onEnded, onMissing, fadeOut = 1.2 },
+  { active, playing, onEnded, onMissing, engine, fadeOut = 1.2 },
   ref,
 ) {
   const videoRef = useRef(null)
@@ -96,6 +96,14 @@ const VideoScene = forwardRef(function VideoScene(
       video.pause()
     }
   }, [active, playing])
+
+  // Gabungkan suara video ke AudioContext yang sama dengan lagu. Di iOS,
+  // dua jalur audio terpisah membuat lagu dibungkam saat video mulai.
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video || !active) return
+    engine?.attachMediaElement?.(video)
+  }, [engine, active])
 
   // momen.mp4 berisi beberapa klip dengan bentuk berbeda di dalam satu
   // bingkai portrait (lihat scenes.video.framings). Kartu mengikuti bentuk

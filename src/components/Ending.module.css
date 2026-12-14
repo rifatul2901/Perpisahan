@@ -299,11 +299,21 @@
   }
 }
 
+/* LayarHP: teks lebih kecil & lebar supaya tidak terpotong. */
+@media (max-width: 640px) {
+  .closingSpeech {
+    width: 94vw;
+    gap: 0.55rem;
+    font-size: clamp(0.82rem, 3.4vw, 1.02rem);
+    line-height: 1.5;
+  }
+}
+
 /* Layar pendek: kecilkan teks penutup supaya semua paragraf tetap terbaca. */
 @media (max-height: 720px) {
   .closingSpeech {
     gap: 0.35rem;
-    font-size: clamp(0.85rem, 1.6vw, 1.1rem);
+    font-size: clamp(0.78rem, 1.6vw, 1.05rem);
     line-height: 1.4;
   }
 }
