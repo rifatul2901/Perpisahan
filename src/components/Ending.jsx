@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { assets, scenes } from '../config/timeline.js'
-import { consoleNotes, credits, ending, owner, closingSpeech } from '../config/content.js'
+import { consoleNotes, credits, ending, closingSpeech } from '../config/content.js'
 import styles from './Ending.module.css'
 
 const EASE = [0.22, 1, 0.36, 1]
@@ -28,7 +28,6 @@ export default function Ending({ elapsed, onReplay }) {
   )
   const veilOpacity = dimProgress * cfg.dimMax
 
-  const thanksShown = t >= cfg.thanksDelay
   const nameShown = t >= cfg.nameDelay
   const replayShown = t >= cfg.replayDelay
 
@@ -40,11 +39,16 @@ export default function Ending({ elapsed, onReplay }) {
   )
   // Layar tambahan menggelap saat kredit mulai, supaya teks kredit tenang
   // dibaca di atas foto yang masih samar.
-  const curtainOpacity = clamp01((t - cfg.creditsDelay) / 2.2)
+  // Foto diredupkan saat teks penutup tampil, lalu bertambah gelap ketika
+  // kredit mulai bergulir.
+  const closingDimOpacity =
+    clamp01((t - cfg.nameDelay) / cfg.closingDimDuration) * cfg.closingDim
+  const curtainOpacity = Math.max(
+    closingDimOpacity,
+    clamp01((t - cfg.creditsDelay) / 2.2),
+  )
   // Terima kasih & nama memudar saat kredit mulai bergulir.
   const copyOpacity = 1 - clamp01((t - cfg.creditsDelay) / 1.2)
-  // Thanks disembunyikan saat foto penutup muncul (fade out cepat setelah muncul)
-  const thanksOpacity = thanksShown ? Math.max(0, 1 - clamp01((t - cfg.thanksDelay) / 1.5)) : 0
 
   const rise = reduceMotion
     ? { hidden: { opacity: 0 }, show: { opacity: 1 } }
@@ -146,37 +150,6 @@ export default function Ending({ elapsed, onReplay }) {
         ))}
 
       <div className={styles.copy} style={{ opacity: copyOpacity }}>
-        {thanksShown && thanksOpacity > 0 && (
-          <motion.h2
-            className={styles.thanks}
-            variants={rise}
-            initial="hidden"
-            animate="show"
-            transition={{
-              duration: reduceMotion ? 0.4 : 1.5,
-              ease: EASE,
-            }}
-            style={{ opacity: thanksOpacity }}
-          >
-            {ending.thanks}
-          </motion.h2>
-        )}
-
-        {nameShown && (
-          <motion.p
-            className={styles.name}
-            variants={rise}
-            initial="hidden"
-            animate="show"
-            transition={{
-              duration: reduceMotion ? 0.4 : 1.2,
-              ease: EASE,
-            }}
-          >
-            {owner.name}
-          </motion.p>
-        )}
-
         {nameShown && (
           <motion.p
             className={styles.closingSpeech}
@@ -188,7 +161,11 @@ export default function Ending({ elapsed, onReplay }) {
               ease: EASE,
             }}
           >
-            {closingSpeech}
+            {closingSpeech.map((paragraph) => (
+              <span className={styles.closingParagraph} key={paragraph}>
+                {paragraph}
+              </span>
+            ))}
           </motion.p>
         )}
       </div>

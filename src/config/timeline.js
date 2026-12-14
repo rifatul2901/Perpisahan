@@ -42,8 +42,10 @@ export const scenes = {
     dimStart: 1.2, // layar mulai meredup
     dimDuration: 9,
     dimMax: 0.82, // opasitas lapisan gelap maksimum
-    thanksDelay: 8, // "Terima kasih banyak" ( disembunyikan saat foto muncul)
-    nameDelay: 10, // nama pemilik + closing speech (10 detik setelah video selesai)
+    nameDelay: 0.8, // nama pemilik + closing speech (langsung saat foto penutup muncul)
+    // Foto diredupkan saat teks panjang tampil, seperti saat kredit mau mulai.
+    closingDim: 0.55,
+    closingDimDuration: 2.4,
     // Kredit bergaya film mulai bergulir setelah closing speech selesai dibaca,
     // lalu tombol "Ulangi" muncul sebelum lagu habis.
     creditsDelay: 25,
