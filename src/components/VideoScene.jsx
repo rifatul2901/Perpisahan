@@ -24,7 +24,11 @@ const VideoScene = forwardRef(function VideoScene(
       unlock() {
         const video = videoRef.current
         if (!video) return
+        const keepSound = scenes.video.sound === true
         try {
+          // Suara video hanya digabung ke AudioContext lagu kalau memang
+          // diaktifkan di config. Default: video bisu, lagu tetap aman.
+          if (keepSound) engine?.attachMediaElement?.(video)
           video.muted = true
           const attempt = video.play()
           const settle = () => {
@@ -34,17 +38,17 @@ const VideoScene = forwardRef(function VideoScene(
             } catch {
               /* metadata belum siap */
             }
-            video.muted = false
+            video.muted = !keepSound
           }
           if (attempt && typeof attempt.then === 'function') {
             attempt.then(settle).catch(() => {
-              video.muted = false
+              video.muted = !keepSound
             })
           } else {
             settle()
           }
         } catch {
-          video.muted = false
+          video.muted = !keepSound
         }
       },
       reset() {
@@ -60,7 +64,7 @@ const VideoScene = forwardRef(function VideoScene(
         if (cardRef.current) cardRef.current.dataset.fit = DEFAULT_FIT
       },
     }),
-    [],
+    [engine],
   )
 
   // Mulai di detik `scenes.video.start`, ikuti status lagu (pause/play bersama).
@@ -83,6 +87,9 @@ const VideoScene = forwardRef(function VideoScene(
     }
 
     if (playing && !video.ended && !failedRef.current) {
+      // Kalau suara video diaktifkan, pastikan sudah lewat AudioContext yang
+      // sama dengan lagu sebelum diputar (urutan ini penting di iOS).
+      if (scenes.video.sound === true) engine?.attachMediaElement?.(video)
       const attempt = video.play()
       if (attempt && typeof attempt.catch === 'function') {
         attempt.catch((err) => {
@@ -95,10 +102,17 @@ const VideoScene = forwardRef(function VideoScene(
     } else {
       video.pause()
     }
-  }, [active, playing])
+  }, [active, playing, engine])
 
-  // Gabungkan suara video ke AudioContext yang sama dengan lagu. Di iOS,
-  // dua jalur audio terpisah membuat lagu dibungkam saat video mulai.
+  // Setiap kali video benar-benar mulai bersuara, pastikan AudioContext lagu
+  // dalam keadaan berjalan.
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video) return undefined
+    const onPlaying = () => engine?.nudge?.()
+    video.addEventListener('playing', onPlaying)
+    return () => video.removeEventListener('playing', onPlaying)
+  }, [engine])
   useEffect(() => {
     const video = videoRef.current
     if (!video || !active) return
@@ -160,6 +174,7 @@ const VideoScene = forwardRef(function VideoScene(
             src={assets.video}
             preload="auto"
             playsInline
+            muted={scenes.video.sound !== true}
             disablePictureInPicture
             onEnded={() => {
               if (failedRef.current) return

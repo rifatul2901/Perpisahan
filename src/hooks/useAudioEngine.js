@@ -44,6 +44,19 @@ export function useAudioEngine() {
       document.removeEventListener('visibilitychange', onVisibilityChange)
   }, [engine])
 
+  // Sentuhan/klik apa pun dipakai untuk menghidupkan lagi audio yang
+  // ditangguhkan sistem (iOS hanya mengizinkan resume dari gesture).
+  useEffect(() => {
+    const revive = () => engine.nudge?.()
+    const events = ['pointerdown', 'touchend', 'keydown']
+    for (const name of events) {
+      window.addEventListener(name, revive, { passive: true })
+    }
+    return () => {
+      for (const name of events) window.removeEventListener(name, revive)
+    }
+  }, [engine])
+
   const start = useCallback(() => {
     engine.start()
   }, [engine])
