@@ -48,8 +48,8 @@ export const scenes = {
     closingDimDuration: 2.4,
     // Kredit bergaya film mulai bergulir setelah closing speech selesai dibaca,
     // lalu tombol "Ulangi" muncul sebelum lagu habis.
-    creditsDelay: 25,
-    creditsRoll: 16.5,
+    creditsDelay: 31,
+    creditsRoll: 8,
     replayDelay: 38.6, // tombol "Ulangi" (~menit 3:55)
   },
 }
