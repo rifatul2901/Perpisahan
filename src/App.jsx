@@ -15,6 +15,7 @@ import { useAudioEngine } from './hooks/useAudioEngine.js'
 import { useSongClock } from './hooks/useSongClock.js'
 import {
   ambienceAt,
+  assets,
   audioLevels,
   findCue,
   scenes,
@@ -36,6 +37,13 @@ export default function App() {
 
   const endingActive = endingAt !== null
   const elapsed = endingActive ? Math.max(0, time - endingAt) : 0
+
+  // Foto penutup disiapkan sejak awal supaya saat Scene 3 muncul tidak ada
+  // jeda/pop di HP saat gambar baru diunduh.
+  useEffect(() => {
+    const img = new Image()
+    img.src = assets.photo
+  }, [])
 
   // Scene 1: satu cue aktif pada satu waktu.
   const activeCue = findCue(time)

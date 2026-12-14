@@ -103,7 +103,7 @@ export default function Ending({ elapsed, onReplay }) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{
-              duration: reduceMotion ? 0.4 : cfg.photoFadeIn,
+              duration: reduceMotion ? 1.2 : cfg.photoFadeIn,
               ease: EASE,
             }}
             style={{ transform: `scale(${zoom})` }}
@@ -131,23 +131,14 @@ export default function Ending({ elapsed, onReplay }) {
         aria-hidden="true"
       />
 
-      {/* Kredit film. Saat prefers-reduced-motion, kredit tidak bergulir:
-          tampil diam dan bisa digulir sendiri oleh pengguna. */}
-      {creditsShown &&
-        (reduceMotion ? (
-          <div className={styles.static} style={{ opacity: creditsOpacity }}>
+      {/* Kredit film selalu bergulir otomatis, termasuk di HP. */}
+      {creditsShown && (
+        <div className={styles.credits} style={{ opacity: creditsOpacity }}>
+          <div className={styles.roll} style={{ '--p': creditsProgress }}>
             {creditContent}
           </div>
-        ) : (
-          <div className={styles.credits} style={{ opacity: creditsOpacity }}>
-            <div
-              className={styles.roll}
-              style={{ '--p': creditsProgress }}
-            >
-              {creditContent}
-            </div>
-          </div>
-        ))}
+        </div>
+      )}
 
       <div className={styles.copy} style={{ opacity: copyOpacity }}>
         {nameShown && (
@@ -157,7 +148,7 @@ export default function Ending({ elapsed, onReplay }) {
             initial="hidden"
             animate="show"
             transition={{
-              duration: reduceMotion ? 0.4 : 1.2,
+              duration: reduceMotion ? 0.9 : 1.2,
               ease: EASE,
             }}
           >
