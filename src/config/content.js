@@ -67,6 +67,7 @@ export const ending = {
 };
 
 // Kredit penutup bergaya kredit film, bergulir dari bawah ke atas.
+//tes
 export const credits = {
   place: "Bagian Umum",
   institution: "Badan Pusat Statistik Provinsi Sulawesi Utara",
